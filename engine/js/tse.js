@@ -301,10 +301,10 @@ function urlDecode(string) {
     return decodeURIComponent((string + "").replace(/\+/g, "%20"));
 }
 
-var defaultButton = document.getElementById("defaultButton");
-defaultButton.addEventListener("click", handleDefaultButton);
+var resetButton = document.getElementById("resetButton");
+resetButton.addEventListener("click", handleResetButton);
 
-function handleDefaultButton() {
+function handleResetButton() {
     localStorage.clear();
     sortBy = [-1, -1];
     menuActive = "true";
@@ -312,6 +312,7 @@ function handleDefaultButton() {
     for (var i = 0; i < trackersActive.length; i++) trackersActive[i] = false;
     var contextMenuCheckbox = document.querySelector("#contextMenuCheckbox");
     if (contextMenuCheckbox.checked == true) contextMenuCheckbox.click(); 
+
     setContextMenu();
     var suggestionsCheckbox = document.querySelector("#suggestionsCheckbox");
     if (suggestionsCheckbox.checked == true) suggestionsCheckbox.click(); 
@@ -320,6 +321,11 @@ function handleDefaultButton() {
     if (topSeedsModeCheckbox.checked == true) topSeedsModeCheckbox.click();
     setMenuActive();
     setTrackersActive();
+    for (var i = 0; i < ths.children.length; i++) {
+        ths.children[i].classList.remove("ASD");
+        ths.children[i].classList.remove("DESC");
+    }
+
     for (var i = 0; i < ths.children.length; i++) {
         ths.children[i].classList.remove("ASD");
         ths.children[i].classList.remove("DESC");
@@ -339,23 +345,28 @@ function handleDefaultButton() {
     let trackersPermissionsToRemove = {
         origins: permissionsArray
     };
+    // push Google suggestions permission
+    permissionsArray.push("*://suggestqueries.google.com/*");
+
     let msg = "";
-    browser.permissions.remove(trackersPermissionsToRemove)
-        .then(function(response) {
-            if (response) {
-                msg += "Optional permissions have been removed successfully";
-            } else {
-                msg += "Error while removeing optional permissions";
-            }
-            return browser.permissions.getAll();
-        })
-        .then((currentPermissions) => {
-            msg += "\n\nCurrent HOST permissions:";
-            for (let host of currentPermissions.origins) {
-                msg += "\n" + host;
-            }
-            alert(msg);
-        });
+    browser.permissions.remove(trackersPermissionsToRemove).then(function(response) {
+        if (response) {
+            msg += "Optional permissions have been removed successfully";
+        } else {
+            msg += "Error while removeing optional permissions";
+        }
+        return browser.permissions.getAll();
+    })
+    .then((currentPermissions) => {
+        msg += "\n\nCurrent HOST permissions:";
+        for (let host of currentPermissions.origins) {
+            msg += "\n" + host;
+        }
+        alert(msg);
+    });
+    setTimeout(() => {
+        location.reload();
+    }, 200);
 }
 
 var ths = document.getElementById("thTr");
@@ -918,8 +929,8 @@ function addContextMenu() {
 }
 
 function removeContextMenu() {
-    browser.contextMenus.remove("selectionForTSE");
-    localStorage.setItem("isContextMenuActive", JSON.stringify("false"));
+    browser.contextMenus.removeAll();
+    localStorage.removeItem("isContextMenuActive");
 }
 
 function setContextMenu() {
@@ -945,6 +956,7 @@ topSeedsModeCheckbox.addEventListener("change", function() {
 var isSuggestionsActive = JSON.parse(localStorage.getItem("isSuggestionsActive")) || "false";
 var suggestionsCheckbox = document.querySelector("#suggestionsCheckbox");
 isSuggestionsActive == "true" ? suggestionsCheckbox.checked = true : suggestionsCheckbox.checked = false;
+
 suggestionsCheckbox.addEventListener("change", function(e) {
     let suggestionPermissions = {
         origins: ["*://suggestqueries.google.com/*"]
